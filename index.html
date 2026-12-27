@@ -733,7 +733,7 @@ function home(){
  <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/board/${k}"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${liveCount(k)} live now · ${S[k].teams.length} teams</small></a>`).join('')}</div>
  <div class="homefoot"><p>📺 TV display: <a href="#/tv/basketball">Basketball</a> · <a href="#/tv/volleyball">Volleyball</a></p>
  <p>✍ Scorer laptop: <a href="#/score/basketball">Basketball</a> · <a href="#/score/volleyball">Volleyball</a></p>
- <p>⚙ Administration: <a href="Fiesta-Admin.html#/admin">Open admin</a></p>
+ <p>⚙ Administration: <a href="admin.html#/admin">Open admin</a></p>
  <details><summary>Watching from another laptop?</summary>
  <p>Paste the live link (Google Sheets web app URL) from the admin's Excel / Sync tab. This laptop will then follow the admin's scoreboard automatically.</p>
  <form data-form="viewUrl" class="row"><input name="u" style="flex:1" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(VIEW_URL)}"><button class="btn pri">${VIEW_URL?'Update':'Connect'}</button>${VIEW_URL?'<button type="button" class="btn" data-act="viewOff">Disconnect</button>':''}</form></details></div></main>`;
@@ -742,7 +742,7 @@ function topPublic(sp,tab){
  return`<header class="top"><a class="brand" href="#/">${esc(S.event.name)}</a>
  <nav class="pills">${SPK.map(k=>`<a class="pill ${k===sp?'on':''}" href="#/board/${k}/${tab}">${SP[k].icon} ${SP[k].name}</a>`).join('')}</nav>
  <span class="sp"></span><span class="sync" id="syncstat">${esc(SYNC)}</span>
- <a class="btn sm pri" href="#/score/${sp}">✍ Tabulate</a><a class="btn sm" href="Fiesta-Admin.html#/admin" target="_blank">⚙ Admin</a><button class="btn sm" data-act="fs">⛶ Fullscreen</button></header>`;
+ <a class="btn sm pri" href="#/score/${sp}">✍ Tabulate</a><button class="btn sm" data-act="fs">⛶ Fullscreen</button></header>`;
 }
 function scoreCard(sp,m){
  const r=result(sp,m),ta=getTeam(sp,m.a),tb=getTeam(sp,m.b);
@@ -829,7 +829,7 @@ function tvStats(sp){
  return`<div class="tv tvst"><div class="tvtop"><span>${SP[sp].icon} ${esc(S.event.name)}</span><span>Standings &amp; Leaders</span></div>
  <div class="tvstb"><div>${rows.length?`<table><tr><th>#</th><th>Team</th><th class="n">GP</th><th class="n">W</th><th class="n">L</th><th class="n">Diff</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td><span class="dot" style="background:${r.t.color}"></span>${esc(r.t.name)}</td><td class="n">${r.gp}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${r.pf-r.pa>0?'+':''}${r.pf-r.pa}</td></tr>`).join('')}</table>`:'<p>No teams yet.</p>'}</div><div class="tvleads">${lead}</div></div>${tvCtl(sp)}${tvNext(sp)}</div>`;
 }
-function tvCtl(sp){return`<div class="tvctl"><a class="btn sm" href="#/board/${sp}">← Board</a><a class="btn sm" href="Fiesta-Admin.html#/admin" target="_blank">⚙ Admin ↗</a>${SPK.map(k=>`<a class="btn sm" href="#/tv/${k}">${SP[k].icon}</a>`).join('')}<button class="btn sm" data-act="fs">⛶ Fullscreen (F)</button></div>`;}
+function tvCtl(sp){return`<div class="tvctl"><a class="btn sm" href="#/board/${sp}">← Board</a><a class="btn sm" href="admin.html#/admin" target="_blank">⚙ Admin ↗</a>${SPK.map(k=>`<a class="btn sm" href="#/tv/${k}">${SP[k].icon}</a>`).join('')}<button class="btn sm" data-act="fs">⛶ Fullscreen (F)</button></div>`;}
 function tvView(sp){
  if(tvView_(sp)==='stats')return tvStats(sp);
  const m=tvMatch(sp);
@@ -989,13 +989,13 @@ function adminLogin(){
 function adminChooser(){
  return`<main class="home"><div class="hero"><p class="eyebrow">Admin</p><h1 style="font-size:clamp(30px,5vw,50px)">Which sport are you managing?</h1></div>
  <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/admin/${k}/teams"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${S[k].teams.length} teams · ${S[k].matches.filter(m=>!m.bye).length} games</small></a>`).join('')}</div>
- <div class="row" style="justify-content:center"><a class="btn" href="Fiesta-Scoreboard.html" target="_blank">Public board ↗</a><a class="btn" href="#/admin/basketball/settings">Settings</a><a class="btn" href="#/admin/basketball/export">Excel / Sync</a><button class="btn" data-act="logout">Log out</button></div></main>`;
+ <div class="row" style="justify-content:center"><a class="btn" href="index.html" target="_blank">Public board ↗</a><a class="btn" href="#/admin/basketball/settings">Settings</a><a class="btn" href="#/admin/basketball/export">Excel / Sync</a><button class="btn" data-act="logout">Log out</button></div></main>`;
 }
 function adminShell(sp,tab,inner){
  const tabs=[['teams','Teams & Players'],['bracket','Bracket & Schedule'],['scorer','Live Scorer'],['stats','Stats'],['export','Excel / Sync'],['settings','Settings']];
  return`<header class="top"><a class="brand" href="#/admin">${esc(S.event.name)} <small>ADMIN</small></a>
  <nav class="pills">${SPK.map(k=>`<a class="pill ${k===sp?'on':''}" href="#/admin/${k}/${tab}">${SP[k].icon} ${SP[k].name}</a>`).join('')}</nav><span class="sp"></span>
- <span class="sync" id="syncstat">${esc(SYNC)}</span><a class="btn sm" href="Fiesta-Scoreboard.html#/tv/${sp}" target="_blank">📺 TV ↗</a><button class="btn sm" data-act="logout">Log out</button></header>
+ <span class="sync" id="syncstat">${esc(SYNC)}</span><a class="btn sm" href="index.html#/tv/${sp}" target="_blank">📺 TV ↗</a><button class="btn sm" data-act="logout">Log out</button></header>
  <div class="tabs">${tabs.map(([k,l])=>`<a class="tab ${k===tab?'on':''}" href="#/admin/${sp}/${k}">${l}</a>`).join('')}</div><main class="wrap">${inner}</main>`;
 }
 function tTeams(sp){
@@ -1057,7 +1057,7 @@ function tExport(sp){
  <li>Menu <b>Extensions → Apps Script</b>. Delete the sample code, paste the code below, press Save.</li>
  <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy, allow the permissions, copy the <b>Web app URL</b>.</li>
  <li>Paste the URL above and press Save, then Push now. The sheet fills with tabs.</li>
- <li>On the other laptop: open the Google Sheet (share it with that person). To also watch the <b>scoreboard</b> live there, open <b>Fiesta-Scoreboard.html</b>, and on its home page paste the same URL under “Watching from another laptop?”.</li></ol>
+ <li>On the other laptop: open the Google Sheet (share it with that person). To also watch the <b>scoreboard</b> live there, open <b>index.html</b>, and on its home page paste the same URL under “Watching from another laptop?”.</li></ol>
  <textarea class="code" id="gs" rows="10" readonly>${esc(APPS_SCRIPT)}</textarea><button class="btn sm" data-act="copyGs" style="margin-top:6px">Copy code</button>
  <div class="note"><b>Using scorer laptops?</b> The script above now also receives scores from them. If you set it up earlier, paste it again and use Deploy → Manage deployments → Edit → New version. Keep this admin page open: it applies their scores and publishes the board.</div><div class="note">Treat the Web app URL like a password: anyone with it can read or overwrite the scoreboard data. Only one admin laptop should do the scoring at a time.</div></details></div>
  <div class="card"><h3>What gets exported</h3><table><tr><th>Sheet</th><th class="n">Rows</th></tr>${cols.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.length-1}</td></tr>`).join('')}</table></div>`;
