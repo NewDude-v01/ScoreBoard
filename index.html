@@ -730,13 +730,7 @@ document.addEventListener('drop',e=>{
 function liveCount(sp){return S[sp].matches.filter(m=>m.status==='live'&&!m.bye).length;}
 function home(){
  return`<main class="home"><div class="hero"><p class="eyebrow">${esc(S.event.venue||'Live scores · brackets · stats')}</p><h1>${esc(S.event.name)}</h1><p class="muted">Pick a sport to follow the games</p></div>
- <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/board/${k}"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${liveCount(k)} live now · ${S[k].teams.length} teams</small></a>`).join('')}</div>
- <div class="homefoot"><p>📺 TV display: <a href="#/tv/basketball">Basketball</a> · <a href="#/tv/volleyball">Volleyball</a></p>
- <p>✍ Scorer laptop: <a href="#/score/basketball">Basketball</a> · <a href="#/score/volleyball">Volleyball</a></p>
- <p>⚙ Administration: <a href="admin.html#/admin">Open admin</a></p>
- <details><summary>Watching from another laptop?</summary>
- <p>Paste the live link (Google Sheets web app URL) from the admin's Excel / Sync tab. This laptop will then follow the admin's scoreboard automatically.</p>
- <form data-form="viewUrl" class="row"><input name="u" style="flex:1" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(VIEW_URL)}"><button class="btn pri">${VIEW_URL?'Update':'Connect'}</button>${VIEW_URL?'<button type="button" class="btn" data-act="viewOff">Disconnect</button>':''}</form></details></div></main>`;
+ <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/board/${k}"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${liveCount(k)} live now · ${S[k].teams.length} teams</small></a>`).join('')}</div></main>`;
 }
 function topPublic(sp,tab){
  return`<header class="top"><a class="brand" href="#/">${esc(S.event.name)}</a>
@@ -1057,7 +1051,7 @@ function tExport(sp){
  <li>Menu <b>Extensions → Apps Script</b>. Delete the sample code, paste the code below, press Save.</li>
  <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy, allow the permissions, copy the <b>Web app URL</b>.</li>
  <li>Paste the URL above and press Save, then Push now. The sheet fills with tabs.</li>
- <li>On the other laptop: open the Google Sheet (share it with that person). To also watch the <b>scoreboard</b> live there, open <b>index.html</b>, and on its home page paste the same URL under “Watching from another laptop?”.</li></ol>
+ <li>On another laptop, open the Google Sheet and share it with that person if they need access.</li></ol>
  <textarea class="code" id="gs" rows="10" readonly>${esc(APPS_SCRIPT)}</textarea><button class="btn sm" data-act="copyGs" style="margin-top:6px">Copy code</button>
  <div class="note"><b>Using scorer laptops?</b> The script above now also receives scores from them. If you set it up earlier, paste it again and use Deploy → Manage deployments → Edit → New version. Keep this admin page open: it applies their scores and publishes the board.</div><div class="note">Treat the Web app URL like a password: anyone with it can read or overwrite the scoreboard data. Only one admin laptop should do the scoring at a time.</div></details></div>
  <div class="card"><h3>What gets exported</h3><table><tr><th>Sheet</th><th class="n">Rows</th></tr>${cols.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.length-1}</td></tr>`).join('')}</table></div>`;
@@ -1263,7 +1257,7 @@ const SENT=[];UI.side=sessionStorage.getItem('fiesta-side')||'both';
 function post(u,o){fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:o})}).catch(()=>alert('Could not send - check the internet and try again.'));}
 function sendOp(sp,m,o){
  const u=VIEW_URL||S.event.sheetUrl;
- if(!u){alert('Not connected. On the home page open "Watching from another laptop?" and paste the live link.');return;}
+ if(!u){alert('Not connected to the live spreadsheet. Ask the administrator to configure the spreadsheet connection before scoring.');return;}
  o.k='ev';o.sp=sp;o.m=m.id;o.id=uid()+Date.now().toString(36);
  SENT.unshift({id:o.id,sp,m:m.id,txt:evText(sp,m,o)});SENT.length=Math.min(SENT.length,30);
  post(u,o);render();
@@ -1272,7 +1266,7 @@ function scorerView(sp){
  const head=`<header class="top"><a class="brand" href="#/">${esc(S.event.name)} <small>SCORER</small></a><nav class="pills">${SPK.map(k=>`<a class="pill ${k===sp?'on':''}" href="#/score/${k}">${SP[k].icon} ${SP[k].name}</a>`).join('')}</nav><span class="sp"></span><span class="sync" id="syncstat">${esc(SYNC)}</span></header>`;
  if(!S.event.spin)return head+'<main class="wrap"><div class="card empty">Tabulate is locked: the admin has not set a scorer password yet (Admin → Settings → Scorer PIN).</div></main>';
  if(sessionStorage.getItem('fiesta-scorer')!=='1')return head+`<main class="login card"><h2>Scorer</h2><p class="muted">Enter the scorer PIN</p><form data-form="slogin"><input name="pin" type="password" inputmode="numeric" autofocus autocomplete="off"><button class="btn pri" style="width:100%">Open scorer</button></form></main>`;
- if(!VIEW_URL&&!S.event.sheetUrl)return head+'<main class="wrap"><div class="card empty">Not connected yet. Go to the home page, open “Watching from another laptop?”, paste the live link and press Connect. Then come back here.</div></main>';
+ if(!VIEW_URL&&!S.event.sheetUrl)return head+'<main class="wrap"><div class="card empty">Not connected to the live spreadsheet. Ask the administrator to configure the spreadsheet connection before scoring.</div></main>';
  UI.sp=sp;
  const myT=getTeam(sp,sessionStorage.getItem('fiesta-myteam-'+sp));
  if(!myT)return head+`<main class="wrap"><h2 style="text-align:center;margin:10px 0 16px">Which team are you scoring?</h2><div class="sportgrid">${S[sp].teams.map(x=>`<a class="sportcard" href="#" data-act="pickMine" data-id="${x.id}" style="border-top:6px solid ${x.color}"><b>${esc(x.name)}</b></a>`).join('')||'<div class="card empty">No teams yet.</div>'}</div></main>`;
