@@ -747,12 +747,7 @@ document.addEventListener('drop',e=>{
 function liveCount(sp){return S[sp].matches.filter(m=>m.status==='live'&&!m.bye).length;}
 function home(){
  return`<main class="home"><div class="hero"><p class="eyebrow">${esc(S.event.venue||'Live scores · brackets · stats')}</p><h1>${esc(S.event.name)}</h1><p class="muted">Pick a sport to follow the games</p></div>
- <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/board/${k}"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${liveCount(k)} live now · ${S[k].teams.length} teams</small></a>`).join('')}</div>
- <div class="homefoot"><p>📺 TV display: <a href="#/tv/basketball">Basketball</a> · <a href="#/tv/volleyball">Volleyball</a></p>
- <p>✍ Scorer laptop: <a href="#/score/basketball">Basketball</a> · <a href="#/score/volleyball">Volleyball</a></p>
- <details><summary>Watching from another laptop?</summary>
- <p>Paste the live link (Google Sheets web app URL) from the admin's Excel / Sync tab. This laptop will then follow the admin's scoreboard automatically.</p>
- <form data-form="viewUrl" class="row"><input name="u" style="flex:1" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(VIEW_URL)}"><button class="btn pri">${VIEW_URL?'Update':'Connect'}</button>${VIEW_URL?'<button type="button" class="btn" data-act="viewOff">Disconnect</button>':''}</form></details></div></main>`;
+ <div class="sportgrid">${SPK.map(k=>`<a class="sportcard ${SP[k].cls}" href="#/board/${k}"><span class="ico">${SP[k].icon}</span><b>${SP[k].name}</b><small>${liveCount(k)} live now · ${S[k].teams.length} teams</small></a>`).join('')}</div></main>`;
 }
 function topPublic(sp,tab){
  return`<header class="top"><a class="brand" href="#/">${esc(S.event.name)}</a>
