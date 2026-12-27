@@ -226,6 +226,12 @@ select{max-width:100%}
 .mvp{color:var(--gold);font-weight:700;margin-top:4px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 .bm .meta{align-items:center}
+.bm.over{outline:2px solid var(--gold);background:#ffffff12}
+.game-drag{cursor:grab;user-select:none}
+.game-drag:active{cursor:grabbing}
+.regular-day{margin-top:12px}
+.regular-day h4{color:var(--gold);font-size:13px;letter-spacing:1px;margin:10px 0}
+.tchip small{color:var(--mu);font-size:11px;font-weight:500}
 .bm .mf select{flex:1;padding:5px 7px;font-size:12px}
 .flatbr{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 </style>
@@ -319,8 +325,8 @@ function bbRules(m,ev){
  const reset=sec=>{c.ms=sec*1000;c.since=run?now():null;};
  switch(ev.type){
   case'p1':
-   if(ev.kind&&ev.kind.startsWith('free throw'))break;
-   m.poss=o;reset(st.shot);break;
+   if(!(ev.kind&&ev.kind.startsWith('free throw')))m.poss=o;
+   reset(st.shot);break;
   case'p2':case'p3':case'tp1':case'tp2':case'tp3':case'tov':m.poss=o;reset(st.shot);break;
   case'stl':m.poss=ev.team;reset(st.shot);break;
   case'reb':{
@@ -391,7 +397,7 @@ document.addEventListener('click',e=>{ac();const p=$('.tvsnd');if(p&&audioReady(
 /* ---------- bracket + results ---------- */
 function seedOrder(n){let a=[1];while(a.length<n){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x]);}return a;}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function newMatch(sp,o){return{id:uid(),round:null,idx:0,no:0,a:null,b:null,bye:false,status:'upcoming',time:'',court:'',events:[],period:1,clock:{ms:periodMs(),since:null},...o};}
+function newMatch(sp,o){return{id:uid(),round:null,idx:0,no:0,a:null,b:null,bye:false,status:'upcoming',date:'',time:'',court:'',events:[],period:1,clock:{ms:periodMs(),since:null},...o};}
 function nextNo(sp){return Math.max(0,...S[sp].matches.map(m=>m.no||0))+1;}
 function result(sp,m){
  if(m.bye){return{a:0,b:0,winner:m.a?'a':'b',complete:true,bye:true,sets:[],curSet:null};}
@@ -463,13 +469,13 @@ function buildTables(){
   const rows=playerRows(sp).sort((a,b)=>a.team.localeCompare(b.team)||(+a.no||0)-(+b.no||0));
   T['Players - '+SP[sp].name]=[['Team','#','Player','Pos',...cols.map(c=>c[1])],...rows.map(r=>[r.team,r.no,r.name,r.pos,...cols.map(c=>r[c[0]])])];
  });
- T['Games']=[['Sport','Game #','Round','Team A','Team B','Score A','Score B','Set scores','Status','Winner','Time','Court','Type','MVP']];
+ T['Games']=[['Sport','Game #','Round','Team A','Team B','Score A','Score B','Set scores','Status','Winner','Date','Time','Court','Type','MVP']];
  T['Play-by-play']=[['Sport','Game #','Team A vs Team B','Period / Set','Clock','Team','Player #','Player','Action','Points']];
  SPK.forEach(sp=>S[sp].matches.slice().sort((a,b)=>a.no-b.no).forEach(m=>{
   const r=result(sp,m);
   T['Games'].push([SP[sp].name,m.no,m.round?roundName(sp,m.round,m):'Extra game',tname(sp,m.a),m.bye?'BYE':tname(sp,m.b),m.bye?'':r.a,m.bye?'':r.b,
    sp==='volleyball'?r.sets.filter(s=>s.a||s.b).map(s=>s.a+'-'+s.b).join(', '):'',
-   m.bye?'bye':m.status,r.winner?tname(sp,m[r.winner]):'',m.time,m.court,(GT[gType(sp,m)]||'REGULAR'),mvpTxt(sp,m)]);
+   m.bye?'bye':m.status,r.winner?tname(sp,m[r.winner]):'',m.date,m.time,m.court,(GT[gType(sp,m)]||'REGULAR'),mvpTxt(sp,m)]);
   m.events.forEach(e=>{const t=getTeam(sp,m[e.team]),p=t&&t.players.find(x=>x.id===e.player);
    T['Play-by-play'].push([SP[sp].name,m.no,tname(sp,m.a)+' vs '+tname(sp,m.b),sp==='basketball'?periodLabel(e.period||1):'Set '+(e.set||1),e.clk||'',t?t.name:'',p?p.no:'',p?p.name:'(team)',EVD[sp][e.type].l+(e.kind?' ('+e.kind+')':''),e.pts||0]);});
  }));
@@ -521,13 +527,22 @@ async function pull(){
 
 /* ---------- positions, game types, brackets, standings, MVP ---------- */
 UI.br={};UI.pick=null;
-const POSN={basketball:{PG:['pointguard'],SG:['shootingguard'],SF:['smallforward'],PF:['powerforward'],C:['center','centre']},volleyball:{OH:['outsidehitter','outsidespiker','outside'],MB:['middleblocker','middlehitter','middle'],S:['setter'],OPP:['oppositehitter','opposite'],L:['libero']}};
+const POSN={basketball:{PG:['pointguard','pointgaurd','poinguard'],SG:['shootingguard','shootgaurd'],SF:['smallforward','smallfoward'],PF:['powerforward','powerfoward'],C:['center','centre']},volleyball:{OH:['outsidehitter','outsidespiker','outside'],MB:['middleblocker','middlehitter','middle'],S:['setter'],OPP:['oppositehitter','opposite'],L:['libero']}};
 function normPos(sp,v){
  const s=String(v||'').toLowerCase().replace(/[^a-z]/g,''),T=POSN[sp];
  if(!s||!T)return'';
  for(const c in T)if(s===c.toLowerCase())return c;
- if(s.length>=3)for(const c in T)if(T[c].some(n=>n.startsWith(s)))return c;
+ for(const c in T)if(T[c].some(n=>n.replace(/[^a-z]/g,'')===s))return c;
+ if(s.length>=3)for(const c in T)if(T[c].some(n=>n.replace(/[^a-z]/g,'').startsWith(s)))return c;
+ const close=new Set();
+ for(const c in T)for(const n of T[c]){const a=n.replace(/[^a-z]/g,'');if(Math.abs(a.length-s.length)<=1&&editDistanceOne(a,s))close.add(c);}
+ if(close.size===1)return[...close][0];
  return'';
+}
+function editDistanceOne(a,b){
+ if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;
+ let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++d>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}
+ return d+(i<a.length||j<b.length?1:0)<=1;
 }
 const isReady=(sp,m)=>{if(!m.br)return true;const b=S[sp].brackets.find(x=>x.id===m.br);return!!(b&&b.ready);};
 const curBr=sp=>{const B=S[sp].brackets;return B.find(b=>b.id===UI.br[sp])||B[0]||null;};
@@ -548,7 +563,7 @@ function gType(sp,m){
 }
 const GT={regular:'',semi:'SEMIFINAL',final:'FINALS'};
 const gtChip=(sp,m)=>{const t=gType(sp,m);return GT[t]?`<span class="chip gt">${GT[t]}</span>`:'';};
-const gtSel=m=>`<select data-chg="gtype" data-id="${m.id}" title="Game type">${[['','Auto'],['regular','Regular'],['semi','Semifinal'],['final','Finals']].map(([v,l])=>`<option value="${v}" ${(m.gtype||'')===v?'selected':''}>${l}</option>`).join('')}</select>`;
+const gtSel=(m,disabled=false)=>`<select data-chg="gtype" data-id="${m.id}" title="Game type" ${disabled?'disabled':''}>${[['','Auto'],['regular','Regular'],['semi','Semifinal'],['final','Finals']].map(([v,l])=>`<option value="${v}" ${(m.gtype||'')===v?'selected':''}>${l}</option>`).join('')}</select>`;
 function propagate(sp){
  S[sp].brackets.forEach(b=>{
   if(b.kind==='regular')return;const ms=S[sp].matches.filter(m=>m.br===b.id);if(!ms.length)return;
@@ -568,7 +583,8 @@ function normalize(){
   D.teams.forEach(t=>t.players.forEach(p=>{p.pos=normPos(sp,p.pos);}));
   D.brackets.filter(b=>b.kind==='regular').forEach(b=>{D.matches.filter(m=>m.br===b.id).sort((x,y)=>(x.round||1)-(y.round||1)||x.idx-y.idx).forEach((m,i)=>{m.round=1;m.idx=i;});});
   D.matches.forEach(m=>{
-   if(m.round===1){const b=D.brackets.find(x=>x.id===m.br);m.bye=!!(b&&b.ready&&(!m.a!==!m.b));}
+   m.date=m.date||'';
+   if(m.round===1){const b=D.brackets.find(x=>x.id===m.br);m.bye=!!(b&&b.kind==='playoff'&&b.ready&&(!m.a!==!m.b));}
    if(m.bye){m.status='final';return;}
    if(m.status==='final'&&!m.events.length)m.status='upcoming';
    if(sp==='volleyball'){const r=result(sp,m);
@@ -597,7 +613,8 @@ const mvpShort=(sp,m)=>{const t=mvpTxt(sp,m);return t?`<span class="muted">⭐ $
 function standings(sp){
  const D=S[sp],map={};D.teams.forEach(t=>map[t.id]={t,gp:0,w:0,l:0,pf:0,pa:0});
  D.matches.forEach(m=>{
-  if(m.bye||m.status!=='final'||!m.a||!m.b||gType(sp,m)!=='regular')return;
+  const bracket=D.brackets.find(b=>b.id===m.br);
+  if(m.bye||m.status!=='final'||!m.a||!m.b||gType(sp,m)!=='regular'||bracket&&bracket.kind==='playoff')return;
   const r=result(sp,m);if(!r.winner)return;
   let x=r.a,y=r.b;if(sp==='volleyball'){x=0;y=0;r.sets.forEach(s=>{x+=s.a;y+=s.b;});}
   const A=map[m.a],B=map[m.b];if(!A||!B)return;
@@ -630,7 +647,7 @@ function champion(sp){
 }
 function matchBox(sp,m,admin){
  const r=result(sp,m),b=S[sp].brackets.find(x=>x.id===m.br);
- const edit=!!(admin&&m.round===1&&b&&!brStarted(sp,m.br));
+ const locked=m.status==='final',edit=!!(admin&&m.round===1&&b&&!locked);
  const row=k=>{
   const t=getTeam(sp,m[k]),w=r.winner===k,l=r.winner&&!w;
   const lbl=t?esc(t.name):(m.round===1?(m.bye?'BYE':edit?'drop team here':'—'):'TBD');
@@ -639,17 +656,25 @@ function matchBox(sp,m,admin){
   return`<div class="bt ${edit?'slot':''} ${edit&&!t?'vac':''} ${w?'win':''} ${l?'lose':''}" style="--tc:${t?t.color:'#555'}"${att}><i></i><span>${lbl}</span>${x}<b>${m.status==='upcoming'||m.bye?'':r[k]}</b></div>`;
  };
  const go=m.a&&m.b&&!m.bye&&isReady(sp,m);
- const meta=admin?`<div class="mf"><input data-chg="meta" data-id="${m.id}" data-f="time" placeholder="Time" value="${esc(m.time)}"><input data-chg="meta" data-id="${m.id}" data-f="court" placeholder="Court" value="${esc(m.court)}"></div><div class="mf">${gtSel(m)}${go?`<button class="btn sm pri" data-act="goScore" data-id="${m.id}">Open scorer</button>`:''}${b&&b.kind==='regular'&&!m.events.length?`<button class="btn sm dng" data-act="delSlot" data-id="${m.id}">🗑 Delete slot</button>`:''}</div>`
-  :(m.time||m.court?`<div class="muted" style="font-size:11px;margin-top:4px">${esc([m.court,m.time].filter(Boolean).join(' · '))}</div>`:'');
- return`<div class="bm ${m.status==='live'?'live':''}"><div class="meta"><span>Game ${m.no} ${gtChip(sp,m)}</span><span>${m.bye?'BYE':m.status==='live'?'● LIVE':m.status==='final'?'FINAL':''}</span></div>${row('a')}${row('b')}${meta}</div>`;
+ const scheduled=[dateLabel(m.date),m.time,m.court].filter(Boolean).join(' · ');
+ const meta=admin?`<div class="mf"><input type="date" data-chg="meta" data-id="${m.id}" data-f="date" aria-label="Game date" value="${esc(m.date)}" ${locked?'disabled':''}><input type="time" data-chg="meta" data-id="${m.id}" data-f="time" aria-label="Game time" value="${esc(m.time)}" ${locked?'disabled':''}><input data-chg="meta" data-id="${m.id}" data-f="court" placeholder="Court" value="${esc(m.court)}" ${locked?'disabled':''}></div><div class="mf">${gtSel(m,locked)}${go?`<button class="btn sm pri" data-act="goScore" data-id="${m.id}">Open scorer</button>`:''}${b&&b.kind==='regular'&&!m.events.length&&!locked?`<button class="btn sm dng" data-act="delSlot" data-id="${m.id}">🗑 Delete slot</button>`:''}</div>`
+  :(scheduled?`<div class="muted" style="font-size:11px;margin-top:4px">${esc(scheduled)}</div>`:'');
+ return`<div class="bm ${m.status==='live'?'live':''}" data-game="${m.id}" data-round="${m.round}" data-br="${m.br}"><div class="meta"><span>Game ${m.no} ${gtChip(sp,m)}</span><span>${m.bye?'BYE':m.status==='live'?'● LIVE':locked?'FINAL':''}</span></div>${row('a')}${row('b')}${meta}</div>`;
+}
+function dateLabel(date){
+ if(!date)return'';
+ const d=new Date(date+'T12:00:00');return Number.isNaN(d.getTime())?date:d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 }
 function bracketHTML(sp,admin,brId){
  const ms=S[sp].matches.filter(m=>m.round!=null&&m.br===brId);
  if(!ms.length)return'<div class="card empty">No bracket yet.</div>';
  const bk=S[sp].brackets.find(x=>x.id===brId);
- if(bk&&bk.kind==='regular')return`<div class="flatbr">${ms.sort((a,b)=>a.idx-b.idx).map(m=>matchBox(sp,m,admin)).join('')}</div>`;
+ if(bk&&bk.kind==='regular'){
+  const days={};ms.forEach(m=>{const key=m.date||'';(days[key]=days[key]||[]).push(m);});
+  return Object.keys(days).sort((a,b)=>a.localeCompare(b)).map(day=>`<section class="regular-day"><h4>${day?esc(dateLabel(day)):'Unscheduled games'}</h4><div class="flatbr">${days[day].sort((a,b)=>(a.time||'').localeCompare(b.time||'')||a.no-b.no).map(m=>matchBox(sp,m,admin)).join('')}</div></section>`).join('');
+ }
  const R=maxRound(sp,brId);let h='';
- for(let r=1;r<=R;r++)h+=`<div class="bcol"><h4>${roundName(sp,r,{br:brId})}</h4>${ms.filter(m=>m.round===r).sort((a,b)=>a.idx-b.idx).map(m=>matchBox(sp,m,admin)).join('')}</div>`;
+ for(let r=1;r<=R;r++)h+=`<div class="bcol"><h4>${roundName(sp,r,{br:brId})}</h4>${ms.filter(m=>m.round===r).sort((a,b)=>(a.layout??a.idx)-(b.layout??b.idx)||a.idx-b.idx).map(m=>matchBox(sp,m,admin)).join('')}</div>`;
  return`<div class="bracket">${h}</div>`;
 }
 function tBracket(sp){
@@ -731,7 +756,7 @@ function scoreCard(sp,m){
  }
  const le=m.events[m.events.length-1];
  const chip=m.status==='live'?'<span class="chip live">● LIVE</span>':m.status==='final'?'<span class="chip final">FINAL</span>':'<span class="chip">UPCOMING</span>';
- return`<div class="sb"><div class="sbhead"><span>${m.round?roundName(sp,m.round,m):'Extra game'} · Game ${m.no}</span>${gtChip(sp,m)}${chip}<span>${esc([m.court,m.time].filter(Boolean).join(' · '))}</span></div>
+ return`<div class="sb"><div class="sbhead"><span>${m.round?roundName(sp,m.round,m):'Extra game'} · Game ${m.no}</span>${gtChip(sp,m)}${chip}<span>${esc([dateLabel(m.date),m.court,m.time].filter(Boolean).join(' · '))}</span></div>
  <div class="sbbody"><div class="side" style="--tc:${ta?ta.color:'#555'}"><div class="tn">${esc(tname(sp,m.a))}</div><div class="score">${sa}</div>${sideMeta(sp,m,'a')}</div>
  <div class="mid">${mid}</div>
  <div class="side" style="--tc:${tb?tb.color:'#555'}"><div class="tn">${esc(tname(sp,m.b))}</div><div class="score">${sb}</div>${sideMeta(sp,m,'b')}</div></div>${chips}
@@ -740,7 +765,7 @@ function scoreCard(sp,m){
 function miniRow(sp,m){
  const r=result(sp,m),ta=getTeam(sp,m.a),tb=getTeam(sp,m.b);
  const sc=m.status==='upcoming'?'vs':r.a+' – '+r.b;
- return`<div class="mini"><span class="muted">G${m.no}</span>${gtChip(sp,m)}<span class="tm" style="--tc:${ta?ta.color:'#555'}"><i></i>${esc(tname(sp,m.a))}</span><b>${sc}</b><span class="tm" style="--tc:${tb?tb.color:'#555'};justify-content:flex-end">${esc(tname(sp,m.b))}<i></i></span>${m.status==='final'?mvpShort(sp,m):''}<span class="muted">${esc([m.court,m.time].filter(Boolean).join(' · '))}</span></div>`;
+ return`<div class="mini"><span class="muted">G${m.no}</span>${gtChip(sp,m)}<span class="tm" style="--tc:${ta?ta.color:'#555'}"><i></i>${esc(tname(sp,m.a))}</span><b>${sc}</b><span class="tm" style="--tc:${tb?tb.color:'#555'};justify-content:flex-end">${esc(tname(sp,m.b))}<i></i></span>${m.status==='final'?mvpShort(sp,m):''}<span class="muted">${esc([dateLabel(m.date),m.court,m.time].filter(Boolean).join(' · '))}</span></div>`;
 }
 function bLive(sp){
  const ms=S[sp].matches.filter(m=>!m.bye).sort((a,b)=>a.no-b.no);
@@ -752,12 +777,12 @@ function bLive(sp){
 function bSchedule(sp){
  const ms=S[sp].matches.slice().sort((a,b)=>a.no-b.no);
  if(!ms.length)return'<div class="card empty">No games scheduled yet.</div>';
- return`<div class="card tw"><table><tr><th>Game</th><th>Round</th><th>Court</th><th>Time</th><th>Teams</th><th class="n">Score</th><th>Status</th><th>Type</th><th>MVP</th></tr>${ms.map(m=>{const r=result(sp,m);
-  return`<tr><td>${m.no}</td><td>${m.round?roundName(sp,m.round,m):'Extra'}</td><td>${esc(m.court)}</td><td>${esc(m.time)}</td><td>${esc(tname(sp,m.a))} vs ${m.bye?'BYE':esc(tname(sp,m.b))}</td><td class="n">${m.bye||m.status==='upcoming'?'':r.a+' – '+r.b+(sp==='volleyball'&&r.sets.length?' <span class="muted">('+r.sets.filter(s=>s.a||s.b).map(s=>s.a+'-'+s.b).join(', ')+')</span>':'')}</td><td>${m.bye?'bye':m.status}</td><td>${gtChip(sp,m)||'Regular'}</td><td>${mvpShort(sp,m)}</td></tr>`;}).join('')}</table></div>`;
+ return`<div class="card tw"><table><tr><th>Game</th><th>Round</th><th>Date</th><th>Court</th><th>Time</th><th>Teams</th><th class="n">Score</th><th>Status</th><th>Type</th><th>MVP</th></tr>${ms.map(m=>{const r=result(sp,m);
+  return`<tr><td>${m.no}</td><td>${m.round?roundName(sp,m.round,m):'Extra'}</td><td>${esc(dateLabel(m.date))}</td><td>${esc(m.court)}</td><td>${esc(m.time)}</td><td>${esc(tname(sp,m.a))} vs ${m.bye?'BYE':esc(tname(sp,m.b))}</td><td class="n">${m.bye||m.status==='upcoming'?'':r.a+' – '+r.b+(sp==='volleyball'&&r.sets.length?' <span class="muted">('+r.sets.filter(s=>s.a||s.b).map(s=>s.a+'-'+s.b).join(', ')+')</span>':'')}</td><td>${m.bye?'bye':m.status}</td><td>${gtChip(sp,m)||'Regular'}</td><td>${mvpShort(sp,m)}</td></tr>`;}).join('')}</table></div>`;
 }
 function bTeams(sp){
- const T=S[sp].teams;if(!T.length)return'<div class="card empty">No teams yet.</div>';
- return`<div class="grid">${T.map(t=>{const[w,l]=record(sp,t.id);return`<div class="card tcard" style="--tc:${t.color}"><h3>${esc(t.name)} <span class="muted" style="font-weight:400;font-size:13px">${w}W – ${l}L</span></h3>
+ const T=S[sp].teams,R=standings(sp);if(!T.length)return'<div class="card empty">No teams yet.</div>';
+ return`<div class="grid">${T.map(t=>{const r=R.findIndex(x=>x.t.id===t.id),q=R[r];return`<div class="card tcard" style="--tc:${t.color}"><h3>${esc(t.name)} <span class="muted" style="font-weight:400;font-size:13px">#${r+1} seed · ${q.w}W – ${q.l}L · PF ${q.pf} / PA ${q.pa}</span></h3>
  ${t.players.length?`<table><tr><th>#</th><th>Player</th><th>Pos</th></tr>${t.players.map(p=>`<tr><td>${esc(p.no)}</td><td>${esc(p.name)}</td><td>${esc(p.pos)}</td></tr>`).join('')}</table>`:'<span class="muted">No players listed</span>'}</div>`;}).join('')}</div>`;
 }
 function statsTable(sp,mid){
